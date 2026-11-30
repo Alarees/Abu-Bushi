@@ -2,7 +2,7 @@ from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 from markupsafe import escape
 
-from odoo.tools import float_compare, float_round, format_amount
+from odoo.tools import float_compare, float_is_zero, float_round, format_amount
 
 
 class ProductPricelistItem(models.Model):
@@ -139,41 +139,101 @@ class ProductPricelistItem(models.Model):
                 item.preview_steps = False
                 continue
             steps = item._get_preview_steps(product)
-            item.preview_price = steps[-1][1]
+            item.preview_price = steps[-1]['value']
             item.preview_steps = item._render_preview_steps(steps)
 
     def _get_preview_steps(self, product):
-        """Intermediate and final prices, same order as the native computation:
-        base -> discount -> rounding -> extra fee -> margin limits (excl. tax)."""
+        """Steps of the price computation, in the same order as Odoo:
+        base -> discount/surcharge -> rounding -> extra fee -> margin limits (excl. tax).
+        Each step: dict(label, value, currency, final)."""
         self.ensure_one()
+        env = self.env
+        currency = self.pricelist_id.currency_id
         uom = product.uom_id
         final = self._compute_price(product, 1, uom)
+        steps = []
+
+        def add(label, value, cur=currency):
+            steps.append({'label': label, 'value': value, 'currency': cur, 'final': False})
+
         if self.compute_price == 'fixed':
-            return [(self.env._("Fixed price"), final),
-                    (self.env._("Final price (excl. tax)"), final)]
-        base = self._compute_base_price(product, 1, uom)
-        steps = [(self.env._("Base price"), base)]
-        price = base - base * (self.price_discount / 100.0)
-        steps.append((self.env._("After discount"), price))
-        if self.price_round:
-            price = float_round(price, precision_rounding=self.price_round)
-            steps.append((self.env._("After rounding"), price))
-        if self.price_surcharge:
-            price += self.price_surcharge
-            steps.append((self.env._("After extra fee"), price))
-        if float_compare(final, price, precision_digits=6):
-            steps.append((self.env._("After margin limits"), final))
-        steps.append((self.env._("Final price (excl. tax)"), final))
+            if self.secondary_currency_id and self.secondary_price:
+                converted = self._get_converted_price({})
+                rate = converted / self.secondary_price
+                percent, amount = self._get_adjustment()
+                add(env._("Secondary price"), self.secondary_price, self.secondary_currency_id)
+                add(env._("Converted (x %s)", f"{rate:.8g}"), converted)
+                if percent or amount:
+                    parts = []
+                    if percent:
+                        parts.append(f"{percent:+g}%")
+                    if amount:
+                        parts.append(f"{amount:+g}")
+                    add(
+                        env._("After adjustment (%s)", " ".join(parts)),
+                        converted * (1 + percent / 100.0) + amount,
+                    )
+        else:
+            if self.base == 'pricelist' and self.base_pricelist_id:
+                source = self.base_pricelist_id.display_name
+            elif self.base == 'standard_price':
+                source = env._("Cost")
+            else:
+                source = env._("Sales Price")
+            base = self._compute_base_price(product, 1, uom)
+            add(env._("Base price (%s)", source), base)
+            price = base
+            if self.price_discount:
+                price = base - base * (self.price_discount / 100.0)
+                pct = f"{abs(self.price_discount):g}%"
+                add(
+                    env._("After discount (-%s)", pct) if self.price_discount > 0
+                    else env._("After surcharge (+%s)", pct),
+                    price,
+                )
+            if self.price_round:
+                price = float_round(price, precision_rounding=self.price_round)
+                add(env._("After rounding (to %s)", f"{self.price_round:g}"), price)
+            if self.price_surcharge:
+                price += self.price_surcharge
+                add(env._("After extra fee (%s)", f"{self.price_surcharge:+g}"), price)
+            if float_compare(final, price, precision_digits=6):
+                add(env._("After margin limits"), final)
+        steps.append({
+            'label': env._("Final price (excl. tax)"), 'value': final,
+            'currency': currency, 'final': True,
+        })
         return steps
 
     def _render_preview_steps(self, steps):
-        currency = self.pricelist_id.currency_id
-        rows = "".join(
-            f"<tr><td>{escape(label)}</td>"
-            f"<td class='text-end'>{format_amount(self.env, value, currency)}</td></tr>"
-            for label, value in steps
+        rows = []
+        previous = None
+        for step in steps:
+            cur = step['currency']
+            delta = ""
+            if previous and previous['currency'] == cur:
+                diff = step['value'] - previous['value']
+                if not float_is_zero(diff, precision_rounding=cur.rounding):
+                    css = 'text-success' if diff > 0 else 'text-danger'
+                    sign = '+' if diff > 0 else '-'
+                    delta = (
+                        f"<span class='{css} small'>{sign}"
+                        f"{escape(format_amount(self.env, abs(diff), cur))}</span>"
+                    )
+            css_row = 'fw-bold bg-success-subtle' if step['final'] else ''
+            rows.append(
+                f"<tr class='{css_row}'>"
+                f"<td>{escape(step['label'])}</td>"
+                f"<td class='text-end text-nowrap'>{delta}</td>"
+                f"<td class='text-end text-nowrap'>{escape(format_amount(self.env, step['value'], cur))}</td>"
+                f"</tr>"
+            )
+            previous = step
+        return (
+            "<div class='border rounded p-1'>"
+            "<table class='table table-sm table-borderless align-middle mb-0'>"
+            f"<tbody>{''.join(rows)}</tbody></table></div>"
         )
-        return f"<table class='table table-sm'><tbody>{rows}</tbody></table>"
 
     def _recompute_fixed_price(self):
         """Schedule the recomputation of fixed_price (exchange rate changed)."""

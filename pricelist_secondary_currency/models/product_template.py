@@ -22,8 +22,11 @@ class ProductTemplate(models.Model):
                 rule = Item.browse(rule_id) if rule_id else Item
                 if not rule:
                     continue
-                steps = rule._get_preview_steps(template)
                 blocks.append(
-                    f"<h4>{escape(pricelist.name)}</h4>" + rule._render_preview_steps(steps)
+                    "<div class='mb-4'>"
+                    f"<div class='fw-bold'>{escape(pricelist.display_name)}</div>"
+                    f"<div class='text-muted small mb-1'>{escape(rule.name or '')}</div>"
+                    + rule._render_preview_steps(rule._get_preview_steps(template))
+                    + "</div>"
                 )
             template.pricelist_preview_html = "".join(blocks) or False

@@ -8,8 +8,8 @@
         <field name="inherit_id" ref="product.product_pricelist_item_form_view"/>
         <field name="arch" type="xml">
             <xpath expr="//field[@name='date_start']" position="after">
-                <field name="preview_price" colspan="2"
-                       invisible="not product_id and not product_tmpl_id"/>
+                <separator string="Price Preview" colspan="2"
+                           invisible="not product_id and not product_tmpl_id"/>
                 <field name="preview_steps" colspan="2" nolabel="1" readonly="1"
                        invisible="not product_id and not product_tmpl_id"/>
             </xpath>
