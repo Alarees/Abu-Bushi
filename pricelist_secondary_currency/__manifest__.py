@@ -11,13 +11,15 @@ Pricelist Secondary Currency
   rounded to the pricelist's secondary rounding (default: nearest whole number).
 * An adjustment (percentage then amount) is applied after the conversion and before
   rounding; defined on the pricelist, with an optional per-rule override.
+* Price preview: each rule can show its steps (base, discount, rounding, extra fee,
+  margin) for a chosen product, and the product form shows the final price per pricelist.
 * When an exchange rate (res.currency.rate) is created, edited or deleted,
   all affected rules are recalculated automatically.
 * A daily cron also refreshes prices (covers future-dated rates).
 * Optional: one pricelist per company can push its fixed prices to the product
   Sales Price (instantly on change, with a button and the daily cron).
 """,
-    'version': '20.0.1.2.0',
+    'version': '20.0.1.3.0',
     'category': 'Sales/Sales',
     'license': 'LGPL-3',
     'author': 'Abu Bushi',
