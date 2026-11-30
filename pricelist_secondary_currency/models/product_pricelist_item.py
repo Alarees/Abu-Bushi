@@ -20,11 +20,6 @@ class ProductPricelistItem(models.Model):
         currency_field='secondary_currency_id',
         help="Price expressed in the pricelist's secondary currency.",
     )
-    preview_product_id = fields.Many2one(
-        comodel_name='product.product',
-        string="Preview Product",
-        help="Product used to preview the final price of this rule. Not stored on the product.",
-    )
     preview_price = fields.Float(
         string="Final Price (excl. tax)",
         compute='_compute_preview',
@@ -131,14 +126,14 @@ class ProductPricelistItem(models.Model):
                 item.converted_price = 0.0
 
     @api.depends(
-        'preview_product_id', 'compute_price', 'fixed_price', 'base', 'base_pricelist_id',
+        'product_id', 'product_tmpl_id', 'compute_price', 'fixed_price', 'base', 'base_pricelist_id',
         'price_discount', 'price_round', 'price_surcharge', 'price_min_margin',
         'price_max_margin', 'pricelist_id.currency_id', 'secondary_price',
         'custom_adjustment', 'adjust_percent', 'adjust_amount',
     )
     def _compute_preview(self):
         for item in self:
-            product = item.preview_product_id
+            product = item.product_id or item.product_tmpl_id
             if not product:
                 item.preview_price = 0.0
                 item.preview_steps = False

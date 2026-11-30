@@ -96,17 +96,17 @@
         </field>
     </record>
 
-    <!-- Preview on the pricelist rule -->
+    <!-- Preview on the pricelist rule, shown under Validity -->
     <record id="product_pricelist_item_form_view_preview" model="ir.ui.view">
         <field name="name">product.pricelist.item.form.preview</field>
         <field name="model">product.pricelist.item</field>
         <field name="inherit_id" ref="product.product_pricelist_item_form_view"/>
         <field name="arch" type="xml">
-            <xpath expr="//label[@for='fixed_price']" position="before">
-                <field name="preview_product_id" options="{'no_create': True}"/>
-                <field name="preview_price" invisible="not preview_product_id"/>
-                <field name="preview_steps" invisible="not preview_product_id" colspan="2"
-                       readonly="1"/>
+            <xpath expr="//field[@name='date_start']" position="after">
+                <field name="preview_price" colspan="2"
+                       invisible="not product_id and not product_tmpl_id"/>
+                <field name="preview_steps" colspan="2" nolabel="1" readonly="1"
+                       invisible="not product_id and not product_tmpl_id"/>
             </xpath>
         </field>
     </record>
