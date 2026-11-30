@@ -1,14 +1,15 @@
 /** @odoo-module **/
-import { Component, onMounted, onWillUnmount, useRef, proxy } from "@odoo/owl";
+import { Component, onMounted, onWillUnmount, proxy, signal } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 
 export class McpDashboard extends Component {
     static template = "mn_mcp_server.Dashboard";
+    // Owl 3: refs are signals, bound in the template with t-ref="this.canvas".
+    canvas = signal.ref();
     setup() {
         this.orm = useService("orm");
         this.state = proxy({ loading: true, data: null });
-        this.canvas = useRef("trend");
         this._timer = null;
         onMounted(async () => {
             await this.refresh();
@@ -23,9 +24,9 @@ export class McpDashboard extends Component {
         setTimeout(() => this._chart(d.trend), 60);
     }
     _chart(trend) {
-        if (typeof window.Chart === "undefined" || !this.canvas.el) return;
+        if (typeof window.Chart === "undefined" || !this.canvas()) return;
         if (this._c) this._c.destroy();
-        this._c = new window.Chart(this.canvas.el, {
+        this._c = new window.Chart(this.canvas(), {
             type: "line",
             data: {
                 labels: trend.map(t => t.hour),

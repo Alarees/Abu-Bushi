@@ -266,7 +266,6 @@ class McpController(http.Controller):
             # sessions — so there is nothing here worth keeping open.
             headers = [("Content-Type", "text/event-stream"),
                        ("Cache-Control", "no-cache, no-transform"),
-                       ("Connection", "keep-alive"),
                        ("X-Accel-Buffering", "no"),
                        ("Access-Control-Allow-Origin", "*")]
             if extra_headers:

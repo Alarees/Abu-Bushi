@@ -5,46 +5,46 @@
             <div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1px solid #1F1F22;padding-bottom:18px;margin-bottom:24px;flex-wrap:wrap;gap:18px;">
                 <div>
                     <div style="font-size:11px;letter-spacing:.4em;color:#8B5CF6;">ODOO MCP SERVER · LIVE MONITOR</div>
-                    <div t-if="!state.loading" style="font-size:30px;color:#FAFAFA;font-weight:400;margin-top:6px;">Real-time AI traffic</div>
+                    <div t-if="!this.state.loading" style="font-size:30px;color:#FAFAFA;font-weight:400;margin-top:6px;">Real-time AI traffic</div>
                 </div>
-                <div t-if="!state.loading" style="text-align:right;font-size:13px;color:#71717A;">
-                    Refreshed <t t-out="state.data.now"/> · auto every 8 s
+                <div t-if="!this.state.loading" style="text-align:right;font-size:13px;color:#71717A;">
+                    Refreshed <t t-out="this.state.data.now"/> · auto every 8 s
                 </div>
             </div>
 
-            <t t-if="state.loading"><div style="color:#8B5CF6;">Loading…</div></t>
-            <t t-if="!state.loading">
+            <t t-if="this.state.loading"><div style="color:#8B5CF6;">Loading…</div></t>
+            <t t-if="!this.state.loading">
                 <div style="display:flex;gap:16px;margin-bottom:24px;flex-wrap:wrap;">
                     <div style="flex:1;min-width:200px;background:#161618;padding:22px;border-left:3px solid #8B5CF6;">
                         <div style="font-size:10px;letter-spacing:.32em;color:#8B5CF6;">CALLS TODAY</div>
-                        <div style="font-size:34px;color:#FAFAFA;margin-top:6px;"><t t-out="state.data.calls_today"/></div>
+                        <div style="font-size:34px;color:#FAFAFA;margin-top:6px;"><t t-out="this.state.data.calls_today"/></div>
                     </div>
                     <div style="flex:1;min-width:200px;background:#161618;padding:22px;border-left:3px solid #10B981;">
                         <div style="font-size:10px;letter-spacing:.32em;color:#10B981;">SUCCESS RATE</div>
-                        <div style="font-size:34px;color:#FAFAFA;margin-top:6px;"><t t-out="state.data.success_pct"/>%</div>
+                        <div style="font-size:34px;color:#FAFAFA;margin-top:6px;"><t t-out="this.state.data.success_pct"/>%</div>
                     </div>
                     <div style="flex:1;min-width:200px;background:#161618;padding:22px;border-left:3px solid #F87171;">
                         <div style="font-size:10px;letter-spacing:.32em;color:#F87171;">ERRORS</div>
-                        <div style="font-size:34px;color:#FAFAFA;margin-top:6px;"><t t-out="state.data.errors_today"/></div>
+                        <div style="font-size:34px;color:#FAFAFA;margin-top:6px;"><t t-out="this.state.data.errors_today"/></div>
                     </div>
                     <div style="flex:1;min-width:200px;background:#161618;padding:22px;border-left:3px solid #67E8F9;">
                         <div style="font-size:10px;letter-spacing:.32em;color:#67E8F9;">AVG LATENCY</div>
-                        <div style="font-size:34px;color:#FAFAFA;margin-top:6px;"><t t-out="state.data.avg_latency"/> ms</div>
+                        <div style="font-size:34px;color:#FAFAFA;margin-top:6px;"><t t-out="this.state.data.avg_latency"/> ms</div>
                     </div>
                     <div style="flex:1;min-width:200px;background:#161618;padding:22px;border-left:3px solid #FDE68A;">
                         <div style="font-size:10px;letter-spacing:.32em;color:#FDE68A;">ACTIVE KEYS</div>
-                        <div style="font-size:34px;color:#FAFAFA;margin-top:6px;"><t t-out="state.data.active_keys"/></div>
+                        <div style="font-size:34px;color:#FAFAFA;margin-top:6px;"><t t-out="this.state.data.active_keys"/></div>
                     </div>
                 </div>
 
                 <div style="display:flex;gap:18px;margin-bottom:24px;flex-wrap:wrap;">
                     <div style="flex:2;min-width:400px;background:#161618;padding:24px;">
                         <div style="font-size:11px;letter-spacing:.4em;color:#8B5CF6;margin-bottom:14px;">CALLS · LAST 24 HOURS</div>
-                        <div style="height:280px;"><canvas t-ref="trend"/></div>
+                        <div style="height:280px;"><canvas t-ref="this.canvas"/></div>
                     </div>
                     <div style="flex:1;min-width:280px;background:#161618;padding:24px;">
                         <div style="font-size:11px;letter-spacing:.4em;color:#8B5CF6;margin-bottom:14px;">TOP TOOLS</div>
-                        <t t-foreach="state.data.top_tools" t-as="t" t-key="t.name">
+                        <t t-foreach="this.state.data.top_tools" t-as="t" t-key="t.name">
                             <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #1F1F22;font-size:13px;">
                                 <span style="color:#FAFAFA;font-family:monospace;"><t t-out="t.name"/></span>
                                 <span style="color:#A78BFA;"><t t-out="t.count"/></span>
@@ -65,7 +65,7 @@
                             <th style="text-align:left;">STATUS</th>
                         </tr></thead>
                         <tbody>
-                            <t t-foreach="state.data.recent_events" t-as="e" t-key="e.id">
+                            <t t-foreach="this.state.data.recent_events" t-as="e" t-key="e.id">
                                 <tr style="border-top:1px solid #1F1F22;">
                                     <td style="padding:8px 0;"><t t-out="e.when"/></td>
                                     <td style="font-family:monospace;color:#FAFAFA;"><t t-out="e.method"/></td>

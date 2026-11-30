@@ -571,10 +571,17 @@ class McpEngine(models.AbstractModel):
             _check_model()
             if not key.perm_create:
                 raise McpForbidden("perm_create missing")
+            # Odoo 20 dropped ir.attachment.datas (base64); content is now the
+            # ``raw`` bytes. The tool argument stays base64 so clients are
+            # unaffected.
+            try:
+                raw = base64.b64decode(a.get("datas") or "", validate=False)
+            except Exception:
+                raise McpForbidden("datas must be base64-encoded")
             att = env["ir.attachment"].create({
                 "name": a.get("name") or "file.bin",
                 "res_model": model, "res_id": a.get("id"),
-                "datas": a.get("datas") or "",
+                "raw": raw,
                 "mimetype": a.get("mimetype") or "application/octet-stream",
             })
             return self._content({"attachment_id": att.id})
@@ -777,7 +784,7 @@ class McpEngine(models.AbstractModel):
                 self._guard_model(key, env, att.res_model)
             return {"contents": [{"uri": uri,
                                   "mimeType": att.mimetype or "application/octet-stream",
-                                  "blob": att.datas.decode() if att.datas else ""}]}
+                                  "blob": base64.b64encode(bytes(att.raw)).decode() if att.raw else ""}]}
 
         if uri.startswith("odoo://report/"):
             rest = uri[len("odoo://report/"):].strip("/")

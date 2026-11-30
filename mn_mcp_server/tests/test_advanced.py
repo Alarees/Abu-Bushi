@@ -279,13 +279,30 @@ class TestResources(TransactionCase, _KeyMixin):
         with self.assertRaises(McpForbidden):
             self._read("odoo://nonsense/1")
 
+    def test_attach_file_tool_round_trips_through_the_resource(self):
+        """Odoo 20 replaced ir.attachment.datas with raw: base64 must still
+        go in through odoo_attach_file and come out through the resource."""
+        import base64
+        partner = self.env["res.partner"].create({"name": "Attach target"})
+        res = self.engine.tools_call(self.key, self.env, {
+            "name": "odoo_attach_file",
+            "arguments": {"model": "res.partner", "id": partner.id,
+                          "name": "hello.txt",
+                          "datas": base64.b64encode(b"hello").decode(),
+                          "mimetype": "text/plain"}})
+        payload = json.loads(res["content"][0]["text"])
+        att_id = payload["attachment_id"]
+        self.assertEqual(bytes(self.env["ir.attachment"].browse(att_id).raw), b"hello")
+        blob = self._read("odoo://attachment/%s" % att_id)["contents"][0]["blob"]
+        self.assertEqual(base64.b64decode(blob), b"hello")
+
     def test_attachment_uri_is_scoped_to_its_record(self):
         """Guessing attachment ids must not read past the key's whitelist."""
         from ..models.mcp_engine import McpForbidden
         user = self.env.ref("base.user_admin")
         att = self.env["ir.attachment"].create({
             "name": "secret.txt", "res_model": "res.users", "res_id": user.id,
-            "datas": "aGVsbG8="})
+            "raw": b"hello"})
         narrow = self._make_key(name="partners-only-2", allow_all_models=False,
                                 allowed_model_ids=[(6, 0, [
                                     self.env["ir.model"]._get("res.partner").id])])
