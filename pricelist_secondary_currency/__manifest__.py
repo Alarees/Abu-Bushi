@@ -19,7 +19,7 @@ Pricelist Secondary Currency
 * Optional: one pricelist per company can push its fixed prices to the product
   Sales Price (instantly on change, with a button and the daily cron).
 """,
-    'version': '20.0.1.5.0',
+    'version': '20.0.1.5.1',
     'category': 'Sales/Sales',
     'license': 'LGPL-3',
     'author': 'Abu Bushi',
