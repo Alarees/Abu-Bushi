@@ -1,5 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <!-- Keep first: replaces the old preview view before other views are validated -->
+    <!-- Preview on the pricelist rule, shown under Validity -->
+    <record id="product_pricelist_item_form_view_preview" model="ir.ui.view">
+        <field name="name">product.pricelist.item.form.preview</field>
+        <field name="model">product.pricelist.item</field>
+        <field name="inherit_id" ref="product.product_pricelist_item_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='date_start']" position="after">
+                <field name="preview_price" colspan="2"
+                       invisible="not product_id and not product_tmpl_id"/>
+                <field name="preview_steps" colspan="2" nolabel="1" readonly="1"
+                       invisible="not product_id and not product_tmpl_id"/>
+            </xpath>
+        </field>
+    </record>
+
     <!-- Pricelist form -->
     <record id="product_pricelist_view_secondary_currency" model="ir.ui.view">
         <field name="name">product.pricelist.form.secondary.currency</field>
@@ -92,21 +108,6 @@
             </xpath>
             <xpath expr="//field[@name='fixed_price']" position="attributes">
                 <attribute name="readonly">secondary_currency_id and secondary_price</attribute>
-            </xpath>
-        </field>
-    </record>
-
-    <!-- Preview on the pricelist rule, shown under Validity -->
-    <record id="product_pricelist_item_form_view_preview" model="ir.ui.view">
-        <field name="name">product.pricelist.item.form.preview</field>
-        <field name="model">product.pricelist.item</field>
-        <field name="inherit_id" ref="product.product_pricelist_item_form_view"/>
-        <field name="arch" type="xml">
-            <xpath expr="//field[@name='date_start']" position="after">
-                <field name="preview_price" colspan="2"
-                       invisible="not product_id and not product_tmpl_id"/>
-                <field name="preview_steps" colspan="2" nolabel="1" readonly="1"
-                       invisible="not product_id and not product_tmpl_id"/>
             </xpath>
         </field>
     </record>
