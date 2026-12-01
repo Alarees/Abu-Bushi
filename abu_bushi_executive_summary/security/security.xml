@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="group_executive_summary" model="res.groups">
+        <field name="name">الملخص التنفيذي</field>
+    </record>
+    <record id="base.group_system" model="res.groups">
+        <field name="implied_ids" eval="[(4, ref('abu_bushi_executive_summary.group_executive_summary'))]"/>
+    </record>
+</odoo>
