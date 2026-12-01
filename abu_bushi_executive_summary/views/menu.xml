@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_executive_summary" model="ir.actions.client">
+        <field name="name">الملخص التنفيذي</field>
+        <field name="tag">abu_executive_summary</field>
+    </record>
+
+    <menuitem id="menu_executive_summary_root"
+              name="الملخص التنفيذي"
+              action="action_executive_summary"
+              groups="abu_bushi_executive_summary.group_executive_summary"
+              sequence="5"/>
+</odoo>
