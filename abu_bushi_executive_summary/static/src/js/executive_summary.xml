@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="abu_bushi_executive_summary.Main">
+        <div class="o_abu_es">
+            <header class="es-topbar">
+                <h1 class="es-title">الملخص التنفيذي</h1>
+                <div class="es-chips" role="group">
+                    <t t-foreach="presets" t-as="p" t-key="p.key">
+                        <button type="button" class="es-chip"
+                                t-att-class="{'is-selected': state.preset === p.key}"
+                                t-on-click="() => this.setPreset(p.key)">
+                            <i t-if="state.preset === p.key" class="fa fa-check"/>
+                            <t t-out="p.label"/>
+                        </button>
+                    </t>
+                </div>
+                <div class="es-range">
+                    <label class="es-field">
+                        <span>من</span>
+                        <input type="date" t-att-value="state.from"
+                               t-on-change="(ev) => this.setCustom('from', ev.target.value)"/>
+                    </label>
+                    <label class="es-field">
+                        <span>إلى</span>
+                        <input type="date" t-att-value="state.to"
+                               t-on-change="(ev) => this.setCustom('to', ev.target.value)"/>
+                    </label>
+                </div>
+            </header>
+
+            <t t-if="state.data">
+                <p class="es-compare">
+                    المقارنة مع الفترة السابقة:
+                    <span dir="ltr"><t t-out="state.data.prev_from"/> → <t t-out="state.data.prev_to"/></span>
+                    (<t t-out="state.data.days"/> يوم)
+                </p>
+                <nav class="es-tabs" role="tablist">
+                    <t t-foreach="state.data.sections" t-as="s" t-key="s.key">
+                        <button type="button" role="tab" class="es-tab"
+                                t-att-class="{'is-active': state.tab === s.key}"
+                                t-on-click="() => this.setTab(s.key)">
+                            <i t-att-class="'fa ' + s.icon"/>
+                            <span t-out="s.title"/>
+                        </button>
+                    </t>
+                </nav>
+            </t>
+
+            <div t-if="state.loading" class="es-state"><i class="fa fa-circle-o-notch fa-spin"/> جارٍ التحميل...</div>
+            <div t-elif="state.error" class="es-state is-error">تعذّر تحميل البيانات. راجع سجل الخادم.</div>
+
+            <t t-elif="section">
+                <div t-if="section.error" class="es-state is-error">تعذّر حساب هذا القسم. راجع سجل الخادم.</div>
+                <t t-else="">
+                    <div class="es-cards">
+                        <t t-foreach="section.cards" t-as="card" t-key="card_index">
+                            <div class="es-card">
+                                <div class="es-card-label" t-out="card.label"/>
+                                <div class="es-card-value">
+                                    <t t-out="fmt(card.value, card.type)"/>
+                                    <small t-if="card.type === 'money'" class="es-cur" t-out="state.data.currency"/>
+                                </div>
+                                <t t-set="d" t-value="delta(card)"/>
+                                <div t-if="d" class="es-delta" t-att-class="d.cls">
+                                    <i t-att-class="'fa ' + d.icon"/>
+                                    <span dir="ltr" t-out="d.text"/>
+                                    <span class="es-delta-hint">عن الفترة السابقة</span>
+                                </div>
+                            </div>
+                        </t>
+                    </div>
+
+                    <div class="es-tables">
+                        <t t-foreach="section.tables" t-as="table" t-key="table_index">
+                            <section class="es-table-card">
+                                <h2 t-out="table.title"/>
+                                <div class="es-table-wrap">
+                                    <table class="es-table">
+                                        <thead>
+                                            <tr>
+                                                <t t-foreach="table.columns" t-as="col" t-key="col.key">
+                                                    <th t-att-class="{'is-num': col.type !== 'text'}" t-out="col.label"/>
+                                                </t>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr t-if="!table.rows.length">
+                                                <td t-att-colspan="table.columns.length" class="es-empty">لا توجد بيانات في هذه الفترة</td>
+                                            </tr>
+                                            <t t-foreach="table.rows" t-as="row" t-key="row_index">
+                                                <tr>
+                                                    <t t-foreach="table.columns" t-as="col" t-key="col.key">
+                                                        <td t-att-class="{'is-num': col.type !== 'text'}">
+                                                            <t t-if="col.type === 'text'" t-out="row[col.key]"/>
+                                                            <span t-else="" dir="ltr" t-out="fmt(row[col.key], col.type)"/>
+                                                        </td>
+                                                    </t>
+                                                </tr>
+                                            </t>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </section>
+                        </t>
+                    </div>
+                </t>
+            </t>
+        </div>
+    </t>
+</templates>
