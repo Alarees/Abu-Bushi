@@ -1,0 +1,187 @@
+// Material Design 3 -- tokens (Google blue baseline)
+.o_abu_es {
+    --md-primary: #0b57d0;
+    --md-on-primary: #ffffff;
+    --md-primary-container: #d3e3fd;
+    --md-on-primary-container: #041e49;
+    --md-surface: #f8fafd;
+    --md-surface-container: #ffffff;
+    --md-surface-container-high: #eaf1fb;
+    --md-on-surface: #1f1f1f;
+    --md-on-surface-variant: #444746;
+    --md-outline: #747775;
+    --md-outline-variant: #c4c7c5;
+    --md-good: #146c2e;
+    --md-good-container: #c4eed0;
+    --md-bad: #b3261e;
+    --md-bad-container: #f9dedc;
+    --md-elev-1: 0 1px 2px rgba(0, 0, 0, .3), 0 1px 3px 1px rgba(0, 0, 0, .15);
+
+    height: 100%;
+    overflow: auto;
+    padding: 16px 24px 32px;
+    background: var(--md-surface);
+    color: var(--md-on-surface);
+    font-family: "Google Sans", Roboto, "Segoe UI", system-ui, sans-serif;
+
+    .es-topbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px 20px;
+        margin-bottom: 8px;
+    }
+    .es-title { margin: 0; font-size: 24px; font-weight: 500; }
+
+    // Filter chips
+    .es-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .es-chip {
+        height: 32px;
+        padding: 0 16px;
+        border: 1px solid var(--md-outline);
+        border-radius: 8px;
+        background: transparent;
+        color: var(--md-on-surface-variant);
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background .15s;
+        i { margin-inline-end: 6px; }
+        &:hover { background: var(--md-surface-container-high); }
+        &.is-selected {
+            background: var(--md-primary-container);
+            border-color: transparent;
+            color: var(--md-on-primary-container);
+        }
+    }
+
+    // Date fields
+    .es-range { display: flex; gap: 8px; margin-inline-start: auto; }
+    .es-field {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        margin: 0;
+        span {
+            position: absolute;
+            top: -8px;
+            inset-inline-start: 10px;
+            padding: 0 4px;
+            background: var(--md-surface);
+            font-size: 11px;
+            color: var(--md-on-surface-variant);
+        }
+        input {
+            height: 40px;
+            padding: 0 12px;
+            border: 1px solid var(--md-outline);
+            border-radius: 4px;
+            background: transparent;
+            color: var(--md-on-surface);
+            &:focus { outline: 2px solid var(--md-primary); border-color: transparent; }
+        }
+    }
+
+    .es-compare { margin: 0 0 12px; font-size: 12px; color: var(--md-on-surface-variant); }
+
+    // Tabs (primary)
+    .es-tabs {
+        display: flex;
+        gap: 4px;
+        margin-bottom: 20px;
+        border-bottom: 1px solid var(--md-outline-variant);
+        overflow-x: auto;
+    }
+    .es-tab {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 48px;
+        padding: 0 20px;
+        border: 0;
+        border-bottom: 3px solid transparent;
+        background: transparent;
+        color: var(--md-on-surface-variant);
+        font-size: 14px;
+        font-weight: 500;
+        white-space: nowrap;
+        cursor: pointer;
+        &:hover { background: var(--md-surface-container-high); }
+        &.is-active { color: var(--md-primary); border-bottom-color: var(--md-primary); }
+    }
+
+    .es-state {
+        padding: 48px;
+        text-align: center;
+        color: var(--md-on-surface-variant);
+        &.is-error { color: var(--md-bad); }
+    }
+
+    // Cards (elevated, 16px radius)
+    .es-cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+        gap: 16px;
+        margin-bottom: 24px;
+    }
+    .es-card {
+        padding: 16px 20px;
+        border-radius: 16px;
+        background: var(--md-surface-container);
+        box-shadow: var(--md-elev-1);
+    }
+    .es-card-label { font-size: 13px; color: var(--md-on-surface-variant); }
+    .es-card-value { margin: 6px 0 10px; font-size: 28px; font-weight: 500; line-height: 1.2; }
+    .es-cur { margin-inline-start: 6px; font-size: 14px; color: var(--md-on-surface-variant); }
+    .es-delta {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 2px 10px;
+        border-radius: 12px;
+        background: var(--md-surface-container-high);
+        color: var(--md-on-surface-variant);
+        font-size: 12px;
+        font-weight: 500;
+        &.is-good { background: var(--md-good-container); color: var(--md-good); }
+        &.is-bad { background: var(--md-bad-container); color: var(--md-bad); }
+        .es-delta-hint { font-weight: 400; opacity: .8; }
+    }
+
+    // Tables
+    .es-tables {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+        gap: 16px;
+    }
+    .es-table-card {
+        padding: 16px 0 8px;
+        border-radius: 16px;
+        background: var(--md-surface-container);
+        box-shadow: var(--md-elev-1);
+        h2 { margin: 0 20px 8px; font-size: 16px; font-weight: 500; }
+    }
+    .es-table-wrap { overflow-x: auto; }
+    .es-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+        th, td { padding: 10px 20px; text-align: start; white-space: nowrap; }
+        th {
+            background: var(--md-surface-container-high);
+            color: var(--md-on-surface-variant);
+            font-weight: 500;
+        }
+        td { border-top: 1px solid var(--md-outline-variant); }
+        .is-num { text-align: end; font-variant-numeric: tabular-nums; }
+        tbody tr:hover td { background: var(--md-surface); }
+        td:first-child { white-space: normal; }
+        .es-empty { text-align: center; color: var(--md-on-surface-variant); }
+    }
+
+    @media (max-width: 768px) {
+        padding: 12px;
+        .es-range { margin-inline-start: 0; }
+        .es-tables { grid-template-columns: 1fr; }
+    }
+}
