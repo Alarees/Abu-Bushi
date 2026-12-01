@@ -444,11 +444,11 @@
                                         </th>
                                         <th class="o_heading">
                                             <t t-out="this.state.currency"/>
-                                            <t t-out="this.fmt(this.state.total_debit_display)"/>
+                                            <t t-out="this.fmt(this.state.total_debit)"/>
                                         </th>
                                         <th class="o_heading">
                                             <t t-out="this.state.currency"/>
-                                            <t t-out="this.fmt(this.state.total_credit_display)"/>
+                                            <t t-out="this.fmt(this.state.total_credit)"/>
                                         </th>
                                         <th/>
                                         <th class="o_heading">

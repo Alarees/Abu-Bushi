@@ -43,7 +43,33 @@ export class PartnerLedger extends Component {
             message_list: [],
         });
         setupReportExtras(this, { model: "account.partner.ledger" });
-        this.load_data(this.initial_render = true);
+        this.init();
+    }
+
+    /** Opens unfiltered, or already filtered on the partner passed by the
+     *  "Account Statement" button of the contact form. */
+    async init() {
+        const ctx = this.props?.action?.context || {};
+        const params = this.props?.action?.params || {};
+        const partnerId = parseInt(ctx.partner_ledger_partner_id || params.partner_ledger_partner_id, 10);
+        if (!partnerId) {
+            await this.load_data();
+            return;
+        }
+        try {
+            const [partner] = await this.baseOrm.read('res.partner', [partnerId], ['display_name']);
+            if (partner) {
+                this.state.selected_partner = [partner.id];
+                this.state.selected_partner_rec = [{
+                    id: partner.id,
+                    name: partner.display_name,
+                    display_name: partner.display_name,
+                }];
+            }
+        } catch (error) {
+            console.error(error);
+        }
+        await this.applyFilter(null, null);
     }
 
     formatNumberWithSeparators(number) {
@@ -341,6 +367,15 @@ export class PartnerLedger extends Component {
         this.state.total = partner_totals;
         this.state.total_debit = totalDebitSum;
         this.state.total_credit = totalCreditSum;
+        this.state.total_debit_display = this.formatNumberWithSeparators(totalDebitSum);
+        this.state.total_credit_display = this.formatNumberWithSeparators(totalCreditSum);
+        if (!this.state.currency && partner_totals) {
+            const first = Object.values(partner_totals)[0];
+            this.state.currency = first ? first.currency_id : this.state.currency;
+        }
+        if (!this.state.title) {
+            this.state.title = this.props?.action?.display_name || this.props?.action?.name || "Partner Ledger";
+        }
         const unfoldBtn = this.unfoldButton();
         if (unfoldBtn && unfoldBtn.classList.contains("selected-filter")) {
             unfoldBtn.classList.remove("selected-filter");

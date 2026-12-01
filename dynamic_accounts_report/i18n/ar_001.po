@@ -2310,3 +2310,14 @@ msgstr "نشر"
 #: model_terms:ir.ui.view,arch_db:dynamic_accounts_report.trial_balance
 msgid "to"
 msgstr "ل"
+
+#. module: dynamic_accounts_report
+#: model_terms:ir.ui.view,arch_db:dynamic_accounts_report.view_partner_form_account_statement_button
+msgid "Account Statement"
+msgstr "كشف الحساب"
+
+#. module: dynamic_accounts_report
+#. odoo-python
+#: code:addons/dynamic_accounts_report/models/res_partner.py:0
+msgid "Account Statement - %s"
+msgstr "كشف الحساب - %s"

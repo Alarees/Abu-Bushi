@@ -1,71 +1,70 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
-    <!-- Statement report template -->
+    <!-- Customer / supplier statement template (one statement per contact) -->
     <template id="res_partner_statement_report_template">
         <t t-call="web.html_container">
-            <t t-call="web.external_layout">
-                <div class="page">
-                    <h3>Payment Statement Report</h3>
-                </div><br/>
-                <table>
-                    <tr><t t-out="customer"/></tr><br/><br/>
-                    <tr><t t-if="street"> <t t-out="street"/></t></tr><br/>
-                    <tr><t t-if="street2"> <t t-out="street2"/></t></tr><br/>
-                    <tr><t t-if="city"> <t t-out="city"/></t></tr><br/>
-                    <tr><t t-if="state"> <t t-out="state"/></t></tr><br/>
-                </table>
-                <br/><br/>
-                <table class="table" style="align-items: center;">
-                    <thead>
-                        <tr>
-                            <th>Date</th>
-                            <th>Invoice/Bill Number</th>
-                            <th>Due Date</th>
-                            <th>Invoices/Debit</th>
-                            <th>Balance</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <t t-foreach="my_data" t-as="line">
-                            <tr>
-                                <td align="center"><t t-out="line['invoice_date']"/></td>
-                                <td align="center"><t t-out="line['name']"/></td>
-                                <td align="center"><t t-out="line['invoice_date_due']"/></td>
-                                <td align="center">
-                                    <t t-out="currency"/>
-                                    <t t-out="line['sub_total']"/>
-                                </td>
-                                <td align="center">
-                                    <t t-out="currency"/>
-                                    <t t-out="line['balance']"/>
-                                </td>
-                            </tr>
-                        </t>
-                    </tbody>
-                </table>
-                <br/>
-                <t t-if="total">
-                    <div class="clearfix" name="so_total_summary">
-                        <div id="total" class="row" name="total">
-                            <div t-attf-class="#{'col-6' if report_type != 'html' else 'col-sm-7 col-md-6'} ms-auto">
-                                <table class="table table-sm">
-                                    <tbody>
-                                        <tr>
-                                            <td>Total Amount:</td>
-                                            <td>
-                                                <t t-out="currency"/>
-                                                <t t-out="total"/>
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <td>Total Balance:</td>
-                                            <td>
-                                                <t t-out="currency"/>
-                                                <t t-out="balance"/>
-                                            </td>
-                                        </tr>
-                                    </tbody>
-                                </table>
+            <t t-foreach="statements" t-as="s">
+                <t t-set="o" t-value="env['res.partner'].browse(s['partner_id'])"/>
+                <t t-set="company" t-value="env.company"/>
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h3 t-out="s['title']"/>
+                        <div class="row mt-3">
+                            <div class="col-6">
+                                <div t-field="o.commercial_partner_id"
+                                     t-options='{"widget": "contact", "fields": ["address", "name"], "no_marker": True}'/>
+                            </div>
+                            <div class="col-6 text-end">
+                                <div><strong>Statement Date:</strong>
+                                    <span t-out="s['date']"/></div>
+                                <div><strong>Currency:</strong>
+                                    <span t-out="s['currency']"/></div>
+                            </div>
+                        </div>
+                        <table class="table table-sm o_main_table mt-4">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Number</th>
+                                    <th>Reference</th>
+                                    <th>Due Date</th>
+                                    <th class="text-end">Amount</th>
+                                    <th class="text-end">Amount Due</th>
+                                    <th class="text-end">Balance</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-if="not s['lines']">
+                                    <td colspan="7" class="text-center">No open items.</td>
+                                </tr>
+                                <t t-foreach="s['lines']" t-as="line">
+                                    <tr>
+                                        <td><span t-out="line['date']"/></td>
+                                        <td><span t-out="line['number']"/></td>
+                                        <td><span t-out="line['ref']"/></td>
+                                        <td><span t-out="line['due_date']"/></td>
+                                        <td class="text-end"><span t-out="line['original_fmt']"/></td>
+                                        <td class="text-end"><span t-out="line['open_fmt']"/></td>
+                                        <td class="text-end"><span t-out="line['balance_fmt']"/></td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                        <div class="clearfix" name="statement_total_summary">
+                            <div class="row">
+                                <div class="col-6 ms-auto">
+                                    <table class="table table-sm">
+                                        <tbody>
+                                            <tr>
+                                                <td><strong>Total Amount Due</strong></td>
+                                                <td class="text-end">
+                                                    <strong><span t-out="s['balance_fmt']"/>
+                                                        <span t-out="s['currency']"/></strong>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
                             </div>
                         </div>
                     </div>

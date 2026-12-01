@@ -29,22 +29,20 @@
                     <br/>
                     <br/>
                     <field name="customer_report_ids">
-                        <list create='false' delete="false">
-                            <field name="currency_id" column_invisible="1"/>
-                            <field name="invoice_date"
-                                   string="Invoice Date"/>
-                            <field name="name" string="Invoice No."/>
-                            <field name="invoice_date_due"/>
-                            <field name="amount_total_signed"
-                                   sum="Total Amount" string="Total Amount"
+                        <list create="false" delete="false">
+                            <field name="company_currency_id" column_invisible="1"/>
+                            <field name="date" string="Date"/>
+                            <field name="move_id" string="Document"/>
+                            <field name="date_maturity" string="Due Date"/>
+                            <field name="debit" sum="Total Debit" string="Debit"
                                    widget="monetary"
-                                   options="{'currency_field': 'currency_id'}"/>
-                            <field name="amount_residual_signed"
-                                   string="Amount Due" widget="monetary"
-                                   options="{'currency_field': 'currency_id'}"/>
-                            <field name="amount_residual" sum="Balance Due"
-                                   string="Balance" widget="monetary"
-                                   options="{'currency_field': 'currency_id'}"/>
+                                   options="{'currency_field': 'company_currency_id'}"/>
+                            <field name="credit" sum="Total Credit" string="Credit"
+                                   widget="monetary"
+                                   options="{'currency_field': 'company_currency_id'}"/>
+                            <field name="amount_residual" sum="Open Balance"
+                                   string="Open Balance" widget="monetary"
+                                   options="{'currency_field': 'company_currency_id'}"/>
                         </list>
                     </field>
                 </page>
@@ -70,20 +68,19 @@
                     <br/>
                     <field name="vendor_statement_ids">
                         <list create="false" delete="false">
-                            <field name="currency_id" column_invisible="1"/>
-                            <field name="invoice_date" string="Bill Date"/>
-                            <field name="name" string="Bill No."/>
-                            <field name="invoice_date_due"/>
-                            <field name="amount_total_signed"
-                                   sum="Total Amount" string="Total Amount"
+                            <field name="company_currency_id" column_invisible="1"/>
+                            <field name="date" string="Date"/>
+                            <field name="move_id" string="Document"/>
+                            <field name="date_maturity" string="Due Date"/>
+                            <field name="debit" sum="Total Debit" string="Debit"
                                    widget="monetary"
-                                   options="{'currency_field': 'currency_id'}"/>
-                            <field name="amount_residual_signed"
-                                   string="Amount Due" widget="monetary"
-                                   options="{'currency_field': 'currency_id'}"/>
-                            <field name="amount_residual" sum="Balance Due"
-                                   string="Balance" widget="monetary"
-                                   options="{'currency_field': 'currency_id'}"/>
+                                   options="{'currency_field': 'company_currency_id'}"/>
+                            <field name="credit" sum="Total Credit" string="Credit"
+                                   widget="monetary"
+                                   options="{'currency_field': 'company_currency_id'}"/>
+                            <field name="amount_residual" sum="Open Balance"
+                                   string="Open Balance" widget="monetary"
+                                   options="{'currency_field': 'company_currency_id'}"/>
                         </list>
                     </field>
                 </page>

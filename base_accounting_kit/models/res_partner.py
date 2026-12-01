@@ -19,15 +19,16 @@
 #    If not, see <http://www.gnu.org/licenses/>.
 #
 #############################################################################
-from datetime import date, timedelta
-from odoo import api, fields, models, _
-from odoo.exceptions import UserError
 import base64
 import io
-import json
-import xlsxwriter
-from odoo.exceptions import ValidationError, UserError
-from odoo.tools.json import json_default
+from datetime import date, timedelta
+from types import SimpleNamespace
+
+from markupsafe import Markup
+
+from odoo import api, fields, models, _
+from odoo.exceptions import UserError, ValidationError
+from odoo.tools.misc import formatLang
 
 
 class ResPartner(models.Model):
@@ -38,8 +39,9 @@ class ResPartner(models.Model):
                                    string="Invoice Details",
                                    readonly=True,
                                    domain=(
-                                   [('payment_state', '=', 'not_paid'),
-                                    ('move_type', '=', 'out_invoice')]))
+                                   [('payment_state', 'in', ('not_paid', 'partial')),
+                                    ('move_type', '=', 'out_invoice'),
+                                    ('state', '=', 'posted')]))
     total_due = fields.Monetary(compute='_compute_for_followup', store=False,
                                 readonly=True)
     next_reminder_date = fields.Date(compute='_compute_for_followup',
@@ -112,16 +114,12 @@ class ResPartner(models.Model):
             record.followup_status = followup_status
 
     def get_min_date(self):
-        """Get the minimum invoice due date from the partner's invoice list."""
+        """Earliest due date among the partner's open invoices (today when
+        there is none, or when none of them has a due date)."""
+        self.ensure_one()
         today = date.today()
-        for this in self:
-            if this.invoice_list:
-                min_list = this.invoice_list.mapped('invoice_date_due')
-                while False in min_list:
-                    min_list.remove(False)
-                return min(min_list)
-            else:
-                return today
+        dates = [d for d in self.invoice_list.mapped('invoice_date_due') if d]
+        return min(dates) if dates else today
 
     def get_delay(self):
         """Retrieve the delay information for follow-up lines associated with the company."""
@@ -237,7 +235,7 @@ class ResPartner(models.Model):
         today = fields.Date.context_today(self)
         overdue_moves = self.env['account.move'].search([
             ('move_type', '=', 'out_invoice'),
-            ('payment_state', '=', 'not_paid'),
+            ('payment_state', 'in', ('not_paid', 'partial')),
             ('state', '=', 'posted'),
             ('invoice_date_due', '<', today),
         ])
@@ -272,488 +270,279 @@ class ResPartner(models.Model):
                         raise UserError(_(
                             "Warning amount should be less than Blocking amount"))
 
-    # customer statement
-
+    # ------------------------------------------------------------------
+    # Customer / supplier statement
+    #
+    # The statement lists every posted, not fully reconciled receivable
+    # (customer) or payable (supplier) journal item of the contact in the
+    # company currency: open invoices/bills, partially paid ones, credit
+    # notes, unapplied payments and opening entries, with a running balance.
+    # ------------------------------------------------------------------
     customer_report_ids = fields.Many2many(
-        'account.move',
+        'account.move.line',
         compute='_compute_customer_report_ids',
-        help='Partner Invoices related to Customer')
+        help='Open receivable items of the Customer')
     vendor_statement_ids = fields.Many2many(
-        'account.move',
+        'account.move.line',
         compute='_compute_vendor_statement_ids',
-        help='Partner Bills related to Vendor')
+        help='Open payable items of the Vendor')
     currency_id = fields.Many2one(
         'res.currency',
         default=lambda self: self.env.company.currency_id.id,
         help="currency related to Customer or Vendor")
 
     def _compute_customer_report_ids(self):
-        """ For computing 'invoices' of partner """
+        """Open receivable items of the contact (shown in the tab)."""
         for rec in self:
-            inv_ids = self.env['account.move'].search(
-                [('partner_id', '=', rec.id),
-                 ('move_type', '=', 'out_invoice'),
-                 ('payment_state', '!=', 'paid'),
-                 ('state', '=', 'posted')])
-            rec.customer_report_ids = inv_ids
+            rec.customer_report_ids = (
+                rec._statement_lines('customer')
+                if isinstance(rec.id, int) else False)
 
     def _compute_vendor_statement_ids(self):
-        """ For computing 'bills' of partner """
+        """Open payable items of the contact (shown in the tab)."""
         for rec in self:
-            bills = self.env['account.move'].search(
-                [('partner_id', '=', rec.id),
-                 ('move_type', '=', 'in_invoice'),
-                 ('payment_state', '!=', 'paid'),
-                 ('state', '=', 'posted')])
-            rec.vendor_statement_ids = bills
+            rec.vendor_statement_ids = (
+                rec._statement_lines('vendor')
+                if isinstance(rec.id, int) else False)
 
-    def main_query(self):
-        """ Return select query (parameters: partner id, company id) """
-        query = """SELECT name , invoice_date, invoice_date_due,
-                       amount_total_signed AS sub_total,
-                       amount_residual_signed AS amount_due ,
-                       amount_residual AS balance
-               FROM account_move WHERE payment_state != 'paid'
-               AND state ='posted' AND partner_id = %s
-               AND company_id = %s """
-        return query
-
-    def amount_query(self):
-        """ Return query for calculating total amount
-        (parameters: partner id, company id) """
-        amount_query = """ SELECT SUM(amount_total_signed) AS total,
-                       SUM(amount_residual) AS balance
-                   FROM account_move WHERE payment_state != 'paid'
-                   AND state ='posted' AND partner_id = %s
-                   AND company_id = %s """
-        return amount_query
-
-    def action_share_pdf(self):
-        """ Action for sharing customer pdf report """
-        if self.customer_report_ids:
-            main_query = self.main_query()
-            main_query += """ AND move_type IN ('out_invoice')"""
-            amount = self.amount_query()
-            amount += """ AND move_type IN ('out_invoice')"""
-            params = (self.id, self.env.company.id)
-            self.env.cr.execute(main_query, params)
-            main = self.env.cr.dictfetchall()
-            self.env.cr.execute(amount, params)
-            amount = self.env.cr.dictfetchall()
-            data = {
-                'customer': self.display_name,
-                'street': self.street,
-                'street2': self.street2,
-                'city': self.city,
-                'state': self.state_id.name,
-                'zip': self.zip,
-                'my_data': main,
-                'total': amount[0]['total'],
-                'balance': amount[0]['balance'],
-                'currency': self.currency_id.symbol,
-            }
-            report = self.env['ir.actions.report'].sudo()._render_qweb_pdf(
-                'base_accounting_kit.res_partner_action', self, data=data)
-            data_record = base64.b64encode(report[0])
-            ir_values = {
-                'name': 'Statement Report',
-                'type': 'binary',
-                'datas': data_record,
-                'mimetype': 'application/pdf',
-                'res_model': 'res.partner'
-            }
-            attachment = self.env['ir.attachment'].sudo().create(ir_values)
-            email_values = {
-                'email_to': self.email,
-                'subject': 'Payment Statement Report',
-                'body_html': '<p>Dear <strong> Mr/Miss. ' + self.name +
-                             '</strong> </p> <p> We have attached your '
-                             'payment statement. Please check </p> '
-                             '<p>Best regards, </p> <p> ' + self.env.user.name,
-                'attachment_ids': [attachment.id],
-            }
-            mail = self.env['mail.mail'].sudo().create(email_values)
-            mail.send()
-            return {
-                'type': 'ir.actions.client',
-                'tag': 'display_notification',
-                'params': {
-                    'message': 'Email Sent Successfully',
-                    'type': 'success',
-                    'sticky': False
-                }
-            }
-        else:
-            raise ValidationError('There is no statement to send')
-
-    def action_print_pdf(self):
-        """ Action for printing pdf report """
-        if self.customer_report_ids:
-            main_query = self.main_query()
-            main_query += """ AND move_type IN ('out_invoice')"""
-            amount = self.amount_query()
-            amount += """ AND move_type IN ('out_invoice')"""
-            params = (self.id, self.env.company.id)
-            self.env.cr.execute(main_query, params)
-            main = self.env.cr.dictfetchall()
-            self.env.cr.execute(amount, params)
-            amount = self.env.cr.dictfetchall()
-            data = {
-                'customer': self.display_name,
-                'street': self.street,
-                'street2': self.street2,
-                'city': self.city,
-                'state': self.state_id.name,
-                'zip': self.zip,
-                'my_data': main,
-                'total': amount[0]['total'],
-                'balance': amount[0]['balance'],
-                'currency': self.currency_id.symbol,
-            }
-            return self.env.ref('base_accounting_kit.res_partner_action'
-                                ).report_action(self, data=data)
-        else:
-            raise ValidationError('There is no statement to print')
-
-    def action_print_xlsx(self):
-        """ Action for printing xlsx report of customers """
-        if self.customer_report_ids:
-            main_query = self.main_query()
-            main_query += """ AND move_type IN ('out_invoice')"""
-            amount = self.amount_query()
-            amount += """ AND move_type IN ('out_invoice')"""
-            params = (self.id, self.env.company.id)
-            self.env.cr.execute(main_query, params)
-            main = self.env.cr.dictfetchall()
-            self.env.cr.execute(amount, params)
-            amount = self.env.cr.dictfetchall()
-            data = {
-                'customer': self.display_name,
-                'street': self.street,
-                'street2': self.street2,
-                'city': self.city,
-                'state': self.state_id.name,
-                'zip': self.zip,
-                'my_data': main,
-                'total': amount[0]['total'],
-                'balance': amount[0]['balance'],
-                'currency': self.currency_id.symbol,
-            }
-            return {
-                'type': 'ir.actions.report',
-                'data': {
-                    'model': 'res.partner',
-                    'options': json.dumps(data,
-                                          default=json_default),
-                    'output_format': 'xlsx',
-                    'report_name': 'Payment Statement Report'
-                },
-                'report_type': 'xlsx',
-            }
-        else:
-            raise ValidationError('There is no statement to print')
-
-    def get_xlsx_report(self, data, response):
-        """ Get xlsx report data """
-        output = io.BytesIO()
-        workbook = xlsxwriter.Workbook(output, {'in_memory': True})
-        sheet = workbook.add_worksheet()
-        cell_format_with_color = workbook.add_format({
-            'font_size': '14px', 'bold': True,
-            'bg_color': 'yellow', 'border': 1})
-        cell_format = workbook.add_format({'font_size': '14px', 'bold': True})
-        txt = workbook.add_format({'font_size': '13px'})
-        txt_border = workbook.add_format({'font_size': '13px', 'border': 1})
-        head = workbook.add_format({'align': 'center', 'bold': True,
-                                    'font_size': '22px'})
-        sheet.merge_range('B2:Q4', 'Payment Statement Report', head)
-        if data['customer']:
-            sheet.merge_range('B7:D7', 'Customer/Supplier : ', cell_format)
-            sheet.merge_range('E7:H7', data['customer'], txt)
-        sheet.merge_range('B9:C9', 'Address : ', cell_format)
-        if data['street']:
-            sheet.merge_range('D9:F9', data['street'], txt)
-        if data['street2']:
-            sheet.merge_range('D10:F10', data['street2'], txt)
-        if data['city']:
-            sheet.merge_range('D11:F11', data['city'], txt)
-        if data['state']:
-            sheet.merge_range('D12:F12', data['state'], )
-        if data['zip']:
-            sheet.merge_range('D13:F13', data['zip'], txt)
-        sheet.merge_range('B15:C15', 'Date', cell_format_with_color)
-        sheet.merge_range('D15:G15', 'Invoice/Bill Number',
-                          cell_format_with_color)
-        sheet.merge_range('H15:I15', 'Due Date', cell_format_with_color)
-        sheet.merge_range('J15:L15', 'Invoices/Debit', cell_format_with_color)
-        sheet.merge_range('M15:O15', 'Amount Due', cell_format_with_color)
-        sheet.merge_range('P15:R15', 'Balance Due', cell_format_with_color)
-        row = 15
-        column = 0
-        for record in data['my_data']:
-            sub_total = data['currency'] + str(record['sub_total'])
-            amount_due = data['currency'] + str(record['amount_due'])
-            balance = data['currency'] + str(record['balance'])
-            total = data['currency'] + str(data['total'])
-            remain_balance = data['currency'] + str(data['balance'])
-            sheet.merge_range(row, column + 1, row, column + 2,
-                              record['invoice_date'], txt_border)
-            sheet.merge_range(row, column + 3, row, column + 6,
-                              record['name'], txt_border)
-            sheet.merge_range(row, column + 7, row, column + 8,
-                              record['invoice_date_due'], txt_border)
-            sheet.merge_range(row, column + 9, row, column + 11,
-                              sub_total, txt_border)
-            sheet.merge_range(row, column + 12, row, column + 14,
-                              amount_due, txt_border)
-            sheet.merge_range(row, column + 15, row, column + 17,
-                              balance, txt_border)
-            row = row + 1
-        sheet.write(row + 2, column + 1, 'Total Amount: ', cell_format)
-        sheet.merge_range(row + 2, column + 3, row + 2, column + 4,
-                          total, txt)
-        sheet.write(row + 4, column + 1, 'Balance Due: ', cell_format)
-        sheet.merge_range(row + 4, column + 3, row + 4, column + 4,
-                          remain_balance, txt)
-        workbook.close()
-        output.seek(0)
-        response.stream.write(output.read())
-        output.close()
-
-    def action_share_xlsx(self):
-        """ Action for sharing xlsx report via email """
-        if self.customer_report_ids:
-            main_query = self.main_query()
-            main_query += """ AND move_type IN ('out_invoice')"""
-            amount = self.amount_query()
-            amount += """ AND move_type IN ('out_invoice')"""
-            params = (self.id, self.env.company.id)
-            self.env.cr.execute(main_query, params)
-            main = self.env.cr.dictfetchall()
-            self.env.cr.execute(amount, params)
-            amount = self.env.cr.dictfetchall()
-            data = {
-                'customer': self.display_name,
-                'street': self.street,
-                'street2': self.street2,
-                'city': self.city,
-                'state': self.state_id.name,
-                'zip': self.zip,
-                'my_data': main,
-                'total': amount[0]['total'],
-                'balance': amount[0]['balance'],
-                'currency': self.currency_id.symbol,
-            }
-            output = io.BytesIO()
-            workbook = xlsxwriter.Workbook(output, {'in_memory': True})
-            sheet = workbook.add_worksheet()
-            cell_format = workbook.add_format({
-                'font_size': '14px', 'bold': True})
-            txt = workbook.add_format({'font_size': '13px'})
-            head = workbook.add_format(
-                {'align': 'center', 'bold': True, 'font_size': '22px'})
-            sheet.merge_range('B2:P4', 'Payment Statement Report', head)
-            date_style = workbook.add_format(
-                {'text_wrap': True, 'align': 'center',
-                 'num_format': 'yyyy-mm-dd'})
-            if data['customer']:
-                sheet.write('B7:C7', 'Customer : ', cell_format)
-                sheet.merge_range('D7:G7', data['customer'], txt)
-            sheet.write('B9:C7', 'Address : ', cell_format)
-            if data['street']:
-                sheet.merge_range('D9:F9', data['street'], txt)
-            if data['street2']:
-                sheet.merge_range('D10:F10', data['street2'], txt)
-            if data['city']:
-                sheet.merge_range('D11:F11', data['city'], txt)
-            if data['state']:
-                sheet.merge_range('D12:F12', data['state'], txt)
-            if data['zip']:
-                sheet.merge_range('D13:F13', data['zip'], txt)
-            sheet.write('B15', 'Date', cell_format)
-            sheet.write('D15', 'Invoice/Bill Number', cell_format)
-            sheet.write('H15', 'Due Date', cell_format)
-            sheet.write('J15', 'Invoices/Debit', cell_format)
-            sheet.write('M15', 'Amount Due', cell_format)
-            sheet.write('P15', 'Balance Due', cell_format)
-            row = 16
-            column = 0
-            for record in data['my_data']:
-                sub_total = data['currency'] + str(record['sub_total'])
-                amount_due = data['currency'] + str(record['amount_due'])
-                balance = data['currency'] + str(record['balance'])
-                total = data['currency'] + str(data['total'])
-                remain_balance = data['currency'] + str(data['balance'])
-                sheet.merge_range(row, column + 1, row, column + 2,
-                                  record['invoice_date'], date_style)
-                sheet.merge_range(row, column + 3, row, column + 5,
-                                  record['name'], txt)
-                sheet.merge_range(row, column + 7, row, column + 8,
-                                  record['invoice_date_due'], date_style)
-                sheet.merge_range(row, column + 9, row, column + 10,
-                                  sub_total, txt)
-                sheet.merge_range(row, column + 12, row, column + 13,
-                                  amount_due, txt)
-                sheet.merge_range(row, column + 15, row, column + 16,
-                                  balance, txt)
-                row = row + 1
-            sheet.write(row + 2, column + 1, 'Total Amount : ', cell_format)
-            sheet.merge_range(row + 2, column + 4, row + 2, column + 5,
-                              total, txt)
-            sheet.write(row + 4, column + 1, 'Balance Due : ', cell_format)
-            sheet.merge_range(row + 4, column + 4, row + 4, column + 5,
-                              remain_balance, txt)
-            workbook.close()
-            output.seek(0)
-            xlsx = base64.b64encode(output.read())
-            output.close()
-            ir_values = {
-                'name': "Statement Report.xlsx",
-                'type': 'binary',
-                'datas': xlsx,
-                'store_fname': xlsx,
-            }
-            attachment = self.env['ir.attachment'].sudo().create(ir_values)
-            email_values = {
-                'email_to': self.email,
-                'subject': 'Payment Statement Report',
-                'body_html': '<p>Dear <strong> Mr/Miss. ' + self.name +
-                             '</strong> </p> <p> We have attached your'
-                             ' payment statement. Please check </p> '
-                             '<p>Best regards, </p> <p> ' + self.env.user.name,
-                'attachment_ids': [attachment.id],
-            }
-            mail = self.env['mail.mail'].sudo().create(email_values)
-            mail.send()
-            return {
-                'type': 'ir.actions.client',
-                'tag': 'display_notification',
-                'params': {
-                    'message': 'Email Sent Successfully',
-                    'type': 'success',
-                    'sticky': False
-                }
-            }
-        else:
-            raise ValidationError('There is no statement to send')
-
-    # ------------------------------------------------------------------
-    # Vendor (supplier) statement — the counterpart to the customer
-    # statement above, for posted unpaid vendor bills.
-    # ------------------------------------------------------------------
-    def _statement_data(self, move_type):
-        """Build the statement payload (partner, address, open documents and
-        totals) for ``move_type`` — shared by the vendor statement actions."""
+    def _statement_lines(self, kind):
+        """Open journal items of the commercial partner (and its child
+        contacts) on receivable (``customer``) / payable (``vendor``)
+        accounts, in the current company, oldest first."""
         self.ensure_one()
-        main_query = self.main_query() + " AND move_type IN ('%s')" % move_type
-        amount_query = self.amount_query() + \
-            " AND move_type IN ('%s')" % move_type
-        params = (self.id, self.env.company.id)
-        self.env.cr.execute(main_query, params)
-        main = self.env.cr.dictfetchall()
-        self.env.cr.execute(amount_query, params)
-        amount = self.env.cr.dictfetchall()
+        account_type = ('asset_receivable' if kind == 'customer'
+                        else 'liability_payable')
+        lines = self.env['account.move.line'].search([
+            ('partner_id', 'child_of', self.commercial_partner_id.id),
+            ('account_type', '=', account_type),
+            ('parent_state', '=', 'posted'),
+            ('company_id', '=', self.env.company.id),
+            ('reconciled', '=', False),
+            ('amount_residual', '!=', 0),
+        ], order='date, id')
+        currency = self.env.company.currency_id
+        return lines.filtered(
+            lambda l: not currency.is_zero(l.amount_residual))
+
+    def _statement_title(self, kind):
+        return (_('Customer Statement') if kind == 'customer'
+                else _('Supplier Statement'))
+
+    def _statement_data(self, kind):
+        """Statement payload shared by the PDF, the xlsx and the email.
+
+        Amounts are signed from the point of view of the statement: positive
+        means the contact owes us (customer) / we owe the contact (supplier);
+        credit notes and payments are negative."""
+        self.ensure_one()
+        company = self.env.company
+        currency = company.currency_id
+        digits = currency.decimal_places
+        sign = 1 if kind == 'customer' else -1
+
+        def fmt(value):
+            return formatLang(self.env, value, digits=digits)
+
+        rows = []
+        balance = total_original = 0.0
+        for line in self._statement_lines(kind):
+            original = sign * (line.debit - line.credit)
+            open_amount = sign * line.amount_residual
+            balance += open_amount
+            total_original += original
+            move = line.move_id
+            rows.append({
+                'date': fields.Date.to_string(line.date) or '',
+                'number': move.name or line.name or '',
+                'ref': move.ref or move.payment_reference or '',
+                'due_date': fields.Date.to_string(
+                    line.date_maturity or line.date) or '',
+                'original': original,
+                'open': open_amount,
+                'balance': balance,
+                'original_fmt': fmt(original),
+                'open_fmt': fmt(open_amount),
+                'balance_fmt': fmt(balance),
+            })
         return {
-            'customer': self.display_name,
-            'street': self.street,
-            'street2': self.street2,
-            'city': self.city,
-            'state': self.state_id.name,
-            'zip': self.zip,
-            'my_data': main,
-            'total': amount[0]['total'],
-            'balance': amount[0]['balance'],
-            'currency': self.currency_id.symbol,
+            'kind': kind,
+            'title': self._statement_title(kind),
+            'partner_id': self.id,
+            'partner_name': self.commercial_partner_id.display_name,
+            'company_name': company.name,
+            'currency': currency.name,
+            'date': fields.Date.to_string(fields.Date.context_today(self)),
+            'lines': rows,
+            'total_original': total_original,
+            'total_original_fmt': fmt(total_original),
+            'balance': balance,
+            'balance_fmt': fmt(balance),
         }
 
-    def _statement_sent_notification(self):
+    def _check_statement(self, kind, message):
+        self.ensure_one()
+        if not self._statement_lines(kind):
+            raise ValidationError(message)
+
+    def _statement_xlsx_table(self, data):
+        """Table for ``account.report.xlsx.mixin`` (same engine as the
+        other accounting reports)."""
+        columns = [
+            {'label': _('Date'), 'width': 12},
+            {'label': _('Number'), 'width': 22},
+            {'label': _('Reference'), 'width': 28},
+            {'label': _('Due Date'), 'width': 12},
+            {'label': _('Amount'), 'width': 16, 'num': True},
+            {'label': _('Amount Due'), 'width': 16, 'num': True},
+            {'label': _('Balance'), 'width': 16, 'num': True},
+        ]
+        rows = [{'cells': [l['date'], l['number'], l['ref'], l['due_date'],
+                           l['original'], l['open'], l['balance']]}
+                for l in data['lines']]
+        rows.append({'cells': [_('Total'), '', '', '',
+                               data['total_original'], data['balance'],
+                               data['balance']], 'bold': True})
+        return {
+            'title': data['title'],
+            'meta': [[_('Partner'), data['partner_name']],
+                     [_('Company'), data['company_name']],
+                     [_('Currency'), data['currency']],
+                     [_('Statement Date'), data['date']]],
+            'columns': columns,
+            'rows': rows,
+        }
+
+    def _statement_xlsx_bytes(self, table):
+        output = io.BytesIO()
+        self.env['account.report.xlsx.mixin'].get_xlsx_report(
+            table, SimpleNamespace(stream=output))
+        content = output.getvalue()
+        output.close()
+        return content
+
+    def _statement_print_pdf(self, kind):
+        self._check_statement(kind, _("There is no statement to print"))
+        return self.env.ref('base_accounting_kit.res_partner_action'
+                            ).report_action(self, data={'kind': kind})
+
+    def _statement_print_xlsx(self, kind):
+        self._check_statement(kind, _("There is no statement to print"))
+        data = self._statement_data(kind)
+        return self.env['account.report.xlsx.mixin']._xlsx_action(
+            data['title'], self._statement_xlsx_table(data))
+
+    def _statement_share(self, kind, output_format):
+        """Email the statement (PDF or xlsx) to the contact."""
+        self._check_statement(kind, _("There is no statement to send"))
+        if not self.email:
+            raise UserError(_("This contact has no email address."))
+        data = self._statement_data(kind)
+        title = data['title']
+        if output_format == 'pdf':
+            content = self.env['ir.actions.report']._render_qweb_pdf(
+                'base_accounting_kit.res_partner_action', self.ids,
+                data={'kind': kind})[0]
+            filename, mimetype = '%s.pdf' % title, 'application/pdf'
+        else:
+            content = self._statement_xlsx_bytes(
+                self._statement_xlsx_table(data))
+            filename = '%s.xlsx' % title
+            mimetype = ('application/vnd.openxmlformats-officedocument'
+                        '.spreadsheetml.sheet')
+        attachment = self.env['ir.attachment'].create({
+            'name': filename,
+            'type': 'binary',
+            'datas': base64.b64encode(content),
+            'mimetype': mimetype,
+            'res_model': 'res.partner',
+            'res_id': self.id,
+        })
+        body = Markup('<p>%s</p><p>%s</p><p>%s<br/>%s</p>') % (
+            _('Dear %s,', self.name),
+            _('Please find attached your statement.'),
+            _('Best regards,'), self.env.user.name)
+        mail_values = {
+            'email_to': self.email,
+            'subject': title,
+            'body_html': body,
+            'attachment_ids': [(4, attachment.id)],
+        }
+        email_from = (self.env.user.email_formatted
+                      or self.env.company.partner_id.email_formatted)
+        if email_from:
+            mail_values['email_from'] = email_from
+        self.env['mail.mail'].sudo().create(mail_values).send()
+        self.message_post(
+            body=_("%(title)s sent by email to %(email)s",
+                   title=title, email=self.email),
+            attachment_ids=[attachment.id])
         return {
             'type': 'ir.actions.client',
             'tag': 'display_notification',
             'params': {
-                'message': 'Email Sent Successfully',
+                'message': _('Email Sent Successfully'),
                 'type': 'success',
                 'sticky': False,
             },
         }
 
-    def _statement_email_body(self):
-        return ('<p>Dear <strong>%s</strong></p>'
-                '<p>We have attached your vendor statement. Please check.</p>'
-                '<p>Best regards,</p><p>%s</p>' % (
-                    self.name, self.env.user.name))
+    # customer buttons
+    def action_print_pdf(self):
+        """Print the customer statement (PDF)."""
+        return self._statement_print_pdf('customer')
 
+    def action_print_xlsx(self):
+        """Export the customer statement (xlsx)."""
+        return self._statement_print_xlsx('customer')
+
+    def action_share_pdf(self):
+        """Email the customer statement (PDF)."""
+        return self._statement_share('customer', 'pdf')
+
+    def action_share_xlsx(self):
+        """Email the customer statement (xlsx)."""
+        return self._statement_share('customer', 'xlsx')
+
+    # supplier buttons
     def action_vendor_print_pdf(self):
-        """Print the supplier statement (open vendor bills) as PDF."""
-        if not self.vendor_statement_ids:
-            raise ValidationError('There is no statement to print')
-        data = self._statement_data('in_invoice')
-        return self.env.ref(
-            'base_accounting_kit.res_partner_action').report_action(
-            self, data=data)
+        """Print the supplier statement (PDF)."""
+        return self._statement_print_pdf('vendor')
 
     def action_vendor_print_xlsx(self):
-        """Export the supplier statement as xlsx."""
-        if not self.vendor_statement_ids:
-            raise ValidationError('There is no statement to print')
-        data = self._statement_data('in_invoice')
-        return {
-            'type': 'ir.actions.report',
-            'data': {
-                'model': 'res.partner',
-                'options': json.dumps(data, default=json_default),
-                'output_format': 'xlsx',
-                'report_name': 'Vendor Statement Report',
-            },
-            'report_type': 'xlsx',
-        }
+        """Export the supplier statement (xlsx)."""
+        return self._statement_print_xlsx('vendor')
 
     def action_vendor_share_pdf(self):
-        """Email the supplier statement PDF to the vendor."""
-        if not self.vendor_statement_ids:
-            raise ValidationError('There is no statement to send')
-        data = self._statement_data('in_invoice')
-        report = self.env['ir.actions.report'].sudo()._render_qweb_pdf(
-            'base_accounting_kit.res_partner_action', self, data=data)
-        attachment = self.env['ir.attachment'].sudo().create({
-            'name': 'Vendor Statement Report',
-            'type': 'binary',
-            'datas': base64.b64encode(report[0]),
-            'mimetype': 'application/pdf',
-            'res_model': 'res.partner',
-        })
-        self.env['mail.mail'].sudo().create({
-            'email_to': self.email,
-            'subject': 'Vendor Statement Report',
-            'body_html': self._statement_email_body(),
-            'attachment_ids': [attachment.id],
-        }).send()
-        return self._statement_sent_notification()
+        """Email the supplier statement (PDF)."""
+        return self._statement_share('vendor', 'pdf')
 
     def action_vendor_share_xlsx(self):
-        """Email the supplier statement xlsx to the vendor."""
-        if not self.vendor_statement_ids:
-            raise ValidationError('There is no statement to send')
-        data = self._statement_data('in_invoice')
-        # Reuse the customer statement's workbook builder via a stream.
-        output = io.BytesIO()
-        response = type('XlsxResponse', (object,), {'stream': output})()
-        self.get_xlsx_report(data, response)
-        output.seek(0)
-        attachment = self.env['ir.attachment'].sudo().create({
-            'name': 'Vendor Statement Report.xlsx',
-            'type': 'binary',
-            'datas': base64.b64encode(output.read()),
-            'mimetype': 'application/vnd.openxmlformats-officedocument'
-                        '.spreadsheetml.sheet',
-            'res_model': 'res.partner',
-        })
-        output.close()
-        self.env['mail.mail'].sudo().create({
-            'email_to': self.email,
-            'subject': 'Vendor Statement Report',
-            'body_html': self._statement_email_body(),
-            'attachment_ids': [attachment.id],
-        }).send()
-        return self._statement_sent_notification()
+        """Email the supplier statement (xlsx)."""
+        return self._statement_share('vendor', 'xlsx')
 
+
+class ReportPartnerStatement(models.AbstractModel):
+    """Values for the statement PDF. Also makes the report usable from the
+    *Print* menu (no ``data``): one statement per contact and per side
+    (customer / supplier) that has open items."""
+    _name = 'report.base_accounting_kit.res_partner_statement_report_template'
+    _description = 'Partner Statement Report'
+
+    @api.model
+    def _get_report_values(self, docids, data=None):
+        partners = self.env['res.partner'].browse(docids).exists()
+        kind = (data or {}).get('kind')
+        statements = []
+        for partner in partners:
+            if kind in ('customer', 'vendor'):
+                statements.append(partner._statement_data(kind))
+                continue
+            built = [partner._statement_data(k)
+                     for k in ('customer', 'vendor')]
+            statements += [s for s in built if s['lines']] or built[:1]
+        return {
+            'doc_ids': partners.ids,
+            'doc_model': 'res.partner',
+            'docs': partners,
+            'statements': statements,
+        }

@@ -33,7 +33,14 @@ class XLSXReportController(http.Controller):
     def get_report_xlsx(self, model, options, output_format, report_name,
                         report_action=None, **kwargs):
         """ Get xlsx report data """
-        report_obj = request.env[model].sudo()
+        # Only the xlsx export engine (and the partner statement) may be
+        # reached from here: never run it for an arbitrary model, nor as
+        # superuser.
+        mixin = request.env.registry['account.report.xlsx.mixin']
+        if model not in request.env or not isinstance(
+                request.env[model], mixin):
+            raise request.not_found()
+        report_obj = request.env[model]
         try:
             if output_format == 'xlsx':
                 response = request.make_response(

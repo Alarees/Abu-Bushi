@@ -32,6 +32,7 @@
     'data': [
         'security/ir.access.csv',
         'views/accounting_report_views.xml',
+        'views/res_partner_views.xml',
         'report/trial_balance.xml',
         'report/general_ledger_templates.xml',
         'report/financial_report_template.xml',
