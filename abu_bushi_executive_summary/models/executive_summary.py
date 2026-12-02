@@ -16,7 +16,7 @@ EXPENSE_ACCOUNT_TYPES = ['expense', 'expense_depreciation', 'expense_direct_cost
 
 class AbuExecutiveSummary(models.AbstractModel):
     _name = 'abu.executive.summary'
-    _description = 'Executive Summary Data Provider'
+    _description = 'بيانات الملخص التنفيذي'
 
     # ------------------------------------------------------------------
     # Helpers

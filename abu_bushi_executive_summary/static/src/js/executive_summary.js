@@ -35,7 +35,6 @@ function presetRange(key) {
 
 export class ExecutiveSummary extends Component {
     static template = "abu_bushi_executive_summary.Main";
-    static props = ["*"];
 
     setup() {
         this.orm = useService("orm");

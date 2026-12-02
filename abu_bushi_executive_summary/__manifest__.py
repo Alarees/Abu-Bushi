@@ -1,14 +1,13 @@
 # -*- coding: utf-8 -*-
 {
-    'name': "Executive Summary (الملخص التنفيذي)",
+    'name': "الملخص التنفيذي",
     'version': '20.0.1.0.0',
     'category': 'Reporting',
-    'summary': "Executive dashboard: POS sales, purchases, expenses and stock turnover with date filters",
-    'description': "One screen for management: POS sales, confirmed purchase "
-                   "orders, expenses (expense accounts in journal entries and "
-                   "hr.expense) and stock quantities/turnover. Material Design 3 "
-                   "cards and tables, date filters and automatic comparison "
-                   "with the previous period.",
+    'summary': "لوحة تنفيذية: مبيعات نقاط البيع والمشتريات والمصروفات ودوران المخزون مع فلاتر التاريخ",
+    'description': "شاشة واحدة للإدارة: مبيعات نقاط البيع، أوامر الشراء المؤكدة، "
+                   "المصروفات (حسابات المصروفات في القيود وhr.expense) وكميات المخزون ودورانه. "
+                   "بطاقات وجداول بتصميم Material Design 3 مع فلاتر التاريخ والمقارنة التلقائية "
+                   "مع الفترة السابقة.",
     'author': 'Abu Bushi',
     'depends': ['point_of_sale', 'purchase', 'stock', 'account'],
     'data': [

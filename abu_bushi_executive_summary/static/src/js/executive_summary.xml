@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
     <t t-name="abu_bushi_executive_summary.Main">
-        <div class="o_abu_es">
+        <div class="o_abu_es" dir="rtl" lang="ar">
             <header class="es-topbar">
                 <h1 class="es-title">الملخص التنفيذي</h1>
                 <div class="es-chips" role="group">

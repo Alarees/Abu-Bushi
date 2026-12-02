@@ -9,5 +9,6 @@
               name="الملخص التنفيذي"
               action="action_executive_summary"
               groups="abu_bushi_executive_summary.group_executive_summary"
+              web_icon="abu_bushi_executive_summary,static/description/icon.png"
               sequence="5"/>
 </odoo>
