@@ -525,7 +525,7 @@ class ReportPartnerStatement(models.AbstractModel):
     """Values for the statement PDF. Also makes the report usable from the
     *Print* menu (no ``data``): one statement per contact and per side
     (customer / supplier) that has open items."""
-    _name = 'report.base_accounting_kit.res_partner_statement_report_template'
+    _name = 'report.base_accounting_kit.statement_report'
     _description = 'Partner Statement Report'
 
     @api.model
