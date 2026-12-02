@@ -1183,6 +1183,8 @@ msgstr "يجب أن تستخدم كافة الدفعات طريقة الدفع %
 #: model:ir.model.fields,field_description:base_accounting_kit.field_account_recurring_payments__amount
 #: model_terms:ir.ui.view,arch_db:base_accounting_kit.report_bulk_payment_document
 #: model_terms:ir.ui.view,arch_db:base_accounting_kit.view_bank_reconcile_widget_form
+#: model_terms:ir.ui.view,arch_db:base_accounting_kit.statement_report
+#: code:addons/base_accounting_kit/models/res_partner.py:0
 msgid "Amount"
 msgstr "مبلغ"
 
@@ -1191,6 +1193,9 @@ msgstr "مبلغ"
 #: model_terms:ir.ui.view,arch_db:base_accounting_kit.report_multiple_invoice_new
 #: model_terms:ir.ui.view,arch_db:base_accounting_kit.view_aml_bank_rec_select_tree
 #: model_terms:ir.ui.view,arch_db:base_accounting_kit.view_partner_form
+#. odoo-python
+#: model_terms:ir.ui.view,arch_db:base_accounting_kit.statement_report
+#: code:addons/base_accounting_kit/models/res_partner.py:0
 msgid "Amount Due"
 msgstr "المبلغ المستحق"
 
@@ -1536,6 +1541,9 @@ msgstr "البحرين - مصرف البحرين المركزي"
 #: model_terms:ir.ui.view,arch_db:base_accounting_kit.report_trial_balance
 #: model_terms:ir.ui.view,arch_db:base_accounting_kit.res_partner_statement_report_template
 #: model_terms:ir.ui.view,arch_db:base_accounting_kit.view_partner_form
+#. odoo-python
+#: model_terms:ir.ui.view,arch_db:base_accounting_kit.statement_report
+#: code:addons/base_accounting_kit/models/res_partner.py:0
 msgid "Balance"
 msgstr "الرصيد"
 
@@ -1945,6 +1953,8 @@ msgstr "تقرير دفتر اليومية المشترك"
 #: model:ir.model.fields,field_description:base_accounting_kit.field_kit_account_tax_report__company_id
 #: model:ir.model.fields,field_description:base_accounting_kit.field_multiple_invoice_layout__company_id
 #: model_terms:ir.ui.view,arch_db:base_accounting_kit.asset_asset_report_view_search
+#. odoo-python
+#: code:addons/base_accounting_kit/models/res_partner.py:0
 msgid "Company"
 msgstr "الشركة"
 
@@ -2175,6 +2185,7 @@ msgstr "أنشئ في"
 #: model_terms:ir.ui.view,arch_db:base_accounting_kit.report_journal_audit
 #: model_terms:ir.ui.view,arch_db:base_accounting_kit.report_partnerledger
 #: model_terms:ir.ui.view,arch_db:base_accounting_kit.report_trial_balance
+#: model_terms:ir.ui.view,arch_db:base_accounting_kit.view_partner_form
 msgid "Credit"
 msgstr "الدائن"
 
@@ -2235,6 +2246,8 @@ msgstr "الإهلاك التراكمي"
 #: model_terms:ir.ui.view,arch_db:base_accounting_kit.report_general_ledger
 #: model_terms:ir.ui.view,arch_db:base_accounting_kit.report_journal_audit
 #: model_terms:ir.ui.view,arch_db:base_accounting_kit.report_partnerledger
+#: model_terms:ir.ui.view,arch_db:base_accounting_kit.statement_report
+#: code:addons/base_accounting_kit/models/res_partner.py:0
 msgid "Currency"
 msgstr "العملة"
 
@@ -2316,6 +2329,8 @@ msgstr "تقرير العميل"
 
 #. module: base_accounting_kit
 #: model_terms:ir.ui.view,arch_db:base_accounting_kit.view_partner_form
+#. odoo-python
+#: code:addons/base_accounting_kit/models/res_partner.py:0
 msgid "Customer Statement"
 msgstr "كشف حساب العميل"
 
@@ -2357,6 +2372,10 @@ msgstr "التقارير اليومية"
 #: model_terms:ir.ui.view,arch_db:base_accounting_kit.report_journal_audit
 #: model_terms:ir.ui.view,arch_db:base_accounting_kit.report_partnerledger
 #: model_terms:ir.ui.view,arch_db:base_accounting_kit.res_partner_statement_report_template
+#. odoo-python
+#: model_terms:ir.ui.view,arch_db:base_accounting_kit.statement_report
+#: model_terms:ir.ui.view,arch_db:base_accounting_kit.view_partner_form
+#: code:addons/base_accounting_kit/models/res_partner.py:0
 msgid "Date"
 msgstr "التاريخ"
 
@@ -2436,6 +2455,7 @@ msgstr "الأيام"
 #: model_terms:ir.ui.view,arch_db:base_accounting_kit.report_journal_audit
 #: model_terms:ir.ui.view,arch_db:base_accounting_kit.report_partnerledger
 #: model_terms:ir.ui.view,arch_db:base_accounting_kit.report_trial_balance
+#: model_terms:ir.ui.view,arch_db:base_accounting_kit.view_partner_form
 msgid "Debit"
 msgstr "المدين"
 
@@ -2771,6 +2791,10 @@ msgstr "المبلغ المستحق"
 #. module: base_accounting_kit
 #: model_terms:ir.ui.view,arch_db:base_accounting_kit.report_followup_letter_document
 #: model_terms:ir.ui.view,arch_db:base_accounting_kit.res_partner_statement_report_template
+#. odoo-python
+#: model_terms:ir.ui.view,arch_db:base_accounting_kit.statement_report
+#: model_terms:ir.ui.view,arch_db:base_accounting_kit.view_partner_form
+#: code:addons/base_accounting_kit/models/res_partner.py:0
 msgid "Due Date"
 msgstr "تاريخ الاستحقاق"
 
@@ -4606,6 +4630,7 @@ msgstr "التقرير الأصلي"
 #: model_terms:ir.ui.view,arch_db:base_accounting_kit.report_general_ledger
 #: model_terms:ir.ui.view,arch_db:base_accounting_kit.report_journal_audit
 #: model_terms:ir.ui.view,arch_db:base_accounting_kit.view_bank_reconcile_widget_form
+#: code:addons/base_accounting_kit/models/res_partner.py:0
 msgid "Partner"
 msgstr "الشريك"
 
@@ -5208,6 +5233,9 @@ msgstr "المرجع"
 #: model:ir.model.fields,field_description:base_accounting_kit.field_account_asset_asset__code
 #: model:ir.model.fields,field_description:base_accounting_kit.field_account_bulk_payment__name
 #: model:ir.model.fields,field_description:base_accounting_kit.field_account_recurring_invoice__name
+#. odoo-python
+#: model_terms:ir.ui.view,arch_db:base_accounting_kit.statement_report
+#: code:addons/base_accounting_kit/models/res_partner.py:0
 msgid "Reference"
 msgstr "الرقم المرجعي"
 
@@ -5714,6 +5742,8 @@ msgstr "تم تحديث %d سعر/أسعار عملة بنجاح لـ %s: %s"
 
 #. module: base_accounting_kit
 #: model_terms:ir.ui.view,arch_db:base_accounting_kit.view_partner_form
+#. odoo-python
+#: code:addons/base_accounting_kit/models/res_partner.py:0
 msgid "Supplier Statement"
 msgstr "كشف حساب المورد"
 
@@ -6011,6 +6041,8 @@ msgstr "أعلى اليمين"
 #. module: base_accounting_kit
 #: model_terms:ir.ui.view,arch_db:base_accounting_kit.report_agedpartnerbalance
 #: model_terms:ir.ui.view,arch_db:base_accounting_kit.res_partner_statements_view_tree
+#. odoo-python
+#: code:addons/base_accounting_kit/models/res_partner.py:0
 msgid "Total"
 msgstr "الإجمالي"
 
@@ -6477,73 +6509,102 @@ msgid "to Reconcile"
 msgstr "للتسوية"
 
 #. module: base_accounting_kit
+#. odoo-python
+#: code:addons/base_accounting_kit/models/res_partner.py:0
 msgid "Statement Date"
 msgstr "تاريخ الكشف"
 
 #. module: base_accounting_kit
+#: model_terms:ir.ui.view,arch_db:base_accounting_kit.statement_report
 msgid "Statement Date:"
 msgstr "تاريخ الكشف:"
 
 #. module: base_accounting_kit
+#: model_terms:ir.ui.view,arch_db:base_accounting_kit.statement_report
 msgid "Currency:"
 msgstr "العملة:"
 
 #. module: base_accounting_kit
+#. odoo-python
+#: model_terms:ir.ui.view,arch_db:base_accounting_kit.statement_report
+#: code:addons/base_accounting_kit/models/res_partner.py:0
 msgid "Number"
 msgstr "الرقم"
 
 #. module: base_accounting_kit
+#: model_terms:ir.ui.view,arch_db:base_accounting_kit.statement_report
 msgid "Total Amount Due"
 msgstr "إجمالي المبلغ المستحق"
 
 #. module: base_accounting_kit
+#: model_terms:ir.ui.view,arch_db:base_accounting_kit.statement_report
 msgid "No open items."
 msgstr "لا توجد بنود مفتوحة."
 
 #. module: base_accounting_kit
+#: model_terms:ir.ui.view,arch_db:base_accounting_kit.view_partner_form
 msgid "Document"
 msgstr "المستند"
 
 #. module: base_accounting_kit
+#: model_terms:ir.ui.view,arch_db:base_accounting_kit.view_partner_form
 msgid "Open Balance"
 msgstr "الرصيد المفتوح"
 
 #. module: base_accounting_kit
+#: model_terms:ir.ui.view,arch_db:base_accounting_kit.view_partner_form
 msgid "Total Debit"
 msgstr "إجمالي المدين"
 
 #. module: base_accounting_kit
+#: model_terms:ir.ui.view,arch_db:base_accounting_kit.view_partner_form
 msgid "Total Credit"
 msgstr "إجمالي الدائن"
 
 #. module: base_accounting_kit
+#. odoo-python
+#: code:addons/base_accounting_kit/models/res_partner.py:0
 msgid "There is no statement to print"
 msgstr "لا يوجد كشف حساب للطباعة"
 
 #. module: base_accounting_kit
+#. odoo-python
+#: code:addons/base_accounting_kit/models/res_partner.py:0
 msgid "There is no statement to send"
 msgstr "لا يوجد كشف حساب للإرسال"
 
 #. module: base_accounting_kit
+#. odoo-python
+#: code:addons/base_accounting_kit/models/res_partner.py:0
 msgid "This contact has no email address."
 msgstr "جهة الاتصال هذه ليس لها بريد إلكتروني."
 
 #. module: base_accounting_kit
+#. odoo-python
+#: code:addons/base_accounting_kit/models/res_partner.py:0
 msgid "Dear %s,"
 msgstr "عزيزي/عزيزتي %s،"
 
 #. module: base_accounting_kit
+#. odoo-python
+#: code:addons/base_accounting_kit/models/res_partner.py:0
 msgid "Please find attached your statement."
 msgstr "مرفق كشف حسابكم، يرجى المراجعة."
 
 #. module: base_accounting_kit
+#. odoo-python
+#: code:addons/base_accounting_kit/models/res_partner.py:0
 msgid "Best regards,"
 msgstr "مع أطيب التحيات،"
 
 #. module: base_accounting_kit
+#. odoo-python
+#: code:addons/base_accounting_kit/models/res_partner.py:0
 msgid "%(title)s sent by email to %(email)s"
 msgstr "%(title)s أُرسل بالبريد الإلكتروني إلى %(email)s"
 
 #. module: base_accounting_kit
+#. odoo-python
+#: code:addons/base_accounting_kit/models/res_partner.py:0
 msgid "Email Sent Successfully"
 msgstr "تم إرسال البريد الإلكتروني بنجاح"
