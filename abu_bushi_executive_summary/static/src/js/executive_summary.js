@@ -1,5 +1,5 @@
 /** @odoo-module **/
-import { Component, onWillStart, useState } from "@odoo/owl";
+import { Component, proxy } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 
@@ -40,7 +40,7 @@ export class ExecutiveSummary extends Component {
         this.orm = useService("orm");
         this.presets = PRESETS;
         const range = presetRange("month");
-        this.state = useState({
+        this.state = proxy({
             preset: "month",
             from: range.from,
             to: range.to,
@@ -49,7 +49,7 @@ export class ExecutiveSummary extends Component {
             error: false,
             data: null,
         });
-        onWillStart(() => this.load());
+        this.load();
     }
 
     async load() {
