@@ -5,11 +5,11 @@
             <header class="es-topbar">
                 <h1 class="es-title">الملخص التنفيذي</h1>
                 <div class="es-chips" role="group">
-                    <t t-foreach="presets" t-as="p" t-key="p.key">
+                    <t t-foreach="this.presets" t-as="p" t-key="p.key">
                         <button type="button" class="es-chip"
-                                t-att-class="{'is-selected': state.preset === p.key}"
+                                t-att-class="{'is-selected': this.state.preset === p.key}"
                                 t-on-click="() => this.setPreset(p.key)">
-                            <i t-if="state.preset === p.key" class="fa fa-check"/>
+                            <i t-if="this.state.preset === p.key" class="fa fa-check"/>
                             <t t-out="p.label"/>
                         </button>
                     </t>
@@ -17,27 +17,27 @@
                 <div class="es-range">
                     <label class="es-field">
                         <span>من</span>
-                        <input type="date" t-att-value="state.from"
+                        <input type="date" t-att-value="this.state.from"
                                t-on-change="(ev) => this.setCustom('from', ev.target.value)"/>
                     </label>
                     <label class="es-field">
                         <span>إلى</span>
-                        <input type="date" t-att-value="state.to"
+                        <input type="date" t-att-value="this.state.to"
                                t-on-change="(ev) => this.setCustom('to', ev.target.value)"/>
                     </label>
                 </div>
             </header>
 
-            <t t-if="state.data">
+            <t t-if="this.state.data">
                 <p class="es-compare">
                     المقارنة مع الفترة السابقة:
-                    <span dir="ltr"><t t-out="state.data.prev_from"/> → <t t-out="state.data.prev_to"/></span>
-                    (<t t-out="state.data.days"/> يوم)
+                    <span dir="ltr"><t t-out="this.state.data.prev_from"/> → <t t-out="this.state.data.prev_to"/></span>
+                    (<t t-out="this.state.data.days"/> يوم)
                 </p>
                 <nav class="es-tabs" role="tablist">
-                    <t t-foreach="state.data.sections" t-as="s" t-key="s.key">
+                    <t t-foreach="this.state.data.sections" t-as="s" t-key="s.key">
                         <button type="button" role="tab" class="es-tab"
-                                t-att-class="{'is-active': state.tab === s.key}"
+                                t-att-class="{'is-active': this.state.tab === s.key}"
                                 t-on-click="() => this.setTab(s.key)">
                             <i t-att-class="'fa ' + s.icon"/>
                             <span t-out="s.title"/>
@@ -46,21 +46,21 @@
                 </nav>
             </t>
 
-            <div t-if="state.loading" class="es-state"><i class="fa fa-circle-o-notch fa-spin"/> جارٍ التحميل...</div>
-            <div t-elif="state.error" class="es-state is-error">تعذّر تحميل البيانات. راجع سجل الخادم.</div>
+            <div t-if="this.state.loading" class="es-state"><i class="fa fa-circle-o-notch fa-spin"/> جارٍ التحميل...</div>
+            <div t-elif="this.state.error" class="es-state is-error">تعذّر تحميل البيانات. راجع سجل الخادم.</div>
 
-            <t t-elif="section">
-                <div t-if="section.error" class="es-state is-error">تعذّر حساب هذا القسم. راجع سجل الخادم.</div>
+            <t t-elif="this.section">
+                <div t-if="this.section.error" class="es-state is-error">تعذّر حساب هذا القسم. راجع سجل الخادم.</div>
                 <t t-else="">
                     <div class="es-cards">
-                        <t t-foreach="section.cards" t-as="card" t-key="card_index">
+                        <t t-foreach="this.section.cards" t-as="card" t-key="card_index">
                             <div class="es-card">
                                 <div class="es-card-label" t-out="card.label"/>
                                 <div class="es-card-value">
-                                    <t t-out="fmt(card.value, card.type)"/>
-                                    <small t-if="card.type === 'money'" class="es-cur" t-out="state.data.currency"/>
+                                    <t t-out="this.fmt(card.value, card.type)"/>
+                                    <small t-if="card.type === 'money'" class="es-cur" t-out="this.state.data.currency"/>
                                 </div>
-                                <t t-set="d" t-value="delta(card)"/>
+                                <t t-set="d" t-value="this.delta(card)"/>
                                 <div t-if="d" class="es-delta" t-att-class="d.cls">
                                     <i t-att-class="'fa ' + d.icon"/>
                                     <span dir="ltr" t-out="d.text"/>
@@ -71,7 +71,7 @@
                     </div>
 
                     <div class="es-tables">
-                        <t t-foreach="section.tables" t-as="table" t-key="table_index">
+                        <t t-foreach="this.section.tables" t-as="table" t-key="table_index">
                             <section class="es-table-card">
                                 <h2 t-out="table.title"/>
                                 <div class="es-table-wrap">
@@ -92,7 +92,7 @@
                                                     <t t-foreach="table.columns" t-as="col" t-key="col.key">
                                                         <td t-att-class="{'is-num': col.type !== 'text'}">
                                                             <t t-if="col.type === 'text'" t-out="row[col.key]"/>
-                                                            <span t-else="" dir="ltr" t-out="fmt(row[col.key], col.type)"/>
+                                                            <span t-else="" dir="ltr" t-out="this.fmt(row[col.key], col.type)"/>
                                                         </td>
                                                     </t>
                                                 </tr>
